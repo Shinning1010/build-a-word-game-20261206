@@ -32,6 +32,7 @@ export const DONE_CHAIN = 'LONGEST CHAIN';
 export const DONE_WORDS = 'WORDS';
 export const DONE_SPARKS = 'SPARKS LEFT';
 export const DONE_HEARTHS = 'HEARTHS';
+export const NEW_BEST = 'NEW BEST';
 
 export const HUD_HEARTH = 'HEARTH';
 export const HUD_SCORE = 'SCORE';
@@ -80,4 +81,10 @@ export function bannerText(banner) {
 
 export function burnAnswerText(word) {
   return `it was ${word}`;
+}
+
+export function decisionSubText(bank, nextMult, capped) {
+  return capped
+    ? `ENTER BANKS ${bank} NOW · ×${nextMult} IS THE CAP — THE POT STILL GROWS`
+    : `ENTER BANKS ${bank} NOW · ONE MORE WORD PLAYS FOR ×${nextMult}`;
 }

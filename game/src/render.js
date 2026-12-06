@@ -1,13 +1,14 @@
 // HOLLOW — rendering: reads the state and paints the DOM. Nothing here
 // mutates game state; every visual is a pure function of the current run.
 
-import { LETTERS, VOWELS, HEARTH_NAMES, TRIES, MULT_CAP } from './config.js';
+import { LETTERS, VOWELS, HEARTH_NAMES, TRIES, MULT_CAP, ADVANCE_MS, SEAL_MS, BURN_MS, pyreLetters } from './config.js';
 import { left } from './pyre.js';
-import { displayPot, displayMult, displayBank, chainDisplay } from './rules.js';
+import { displayPot, displayMult, displayBank, chainDisplay, chainMult } from './rules.js';
 import {
   TITLE, SUBTITLE, RULES, CONTROLS_LINE, HELP_TITLE, EXAMPLE_LABEL,
   PLAY_AGAIN, DONE_TITLE, DONE_EARLY, DONE_BEST, DONE_CHAIN, DONE_WORDS, DONE_SPARKS,
-  hearthLabel, potLabel, chainLabel, sealLabel, bannerText, burnAnswerText,
+  NEW_BEST, hearthLabel, potLabel, chainLabel, sealLabel, bannerText, burnAnswerText,
+  decisionSubText,
 } from './text.js';
 
 function el(tag, cls, text) {
@@ -31,6 +32,7 @@ export function render(s) {
   renderKeys(s);
   renderPyre(s);
   renderBottom(s);
+  renderTimer(s);
   renderHelp(s);
   const done = byId('done-screen');
   if (s.phase === 'done') {
@@ -112,6 +114,11 @@ function renderPlay(s) {
         if (filled !== null) slot.classList.add('locked');
         if (s.phase === 'play' && si === word.cursor && !word.done) slot.classList.add('current');
         if (word.flash !== null && word.flash.slot === i && !word.flash.ok) slot.classList.add('flash-bad');
+        // A right fill pops once, on the slot that was just filled, and only
+        // while the word is still open: no replay on later redraws.
+        if (word.flash !== null && word.flash.slot === i && word.flash.ok
+            && word.cursor > 0 && word.slots[word.cursor - 1] === i
+            && s.phase !== 'sealed') slot.classList.add('flash-good');
         skeleton.appendChild(slot);
       } else {
         skeleton.appendChild(el('span', 'letter', word.w[i]));
@@ -133,6 +140,12 @@ function renderPlay(s) {
     if (s.banner.kind === 'burn') banner.classList.add('banner-burn');
     banner.appendChild(el('span', '', bannerText(s.banner)));
     if (s.banner.kind === 'burn') banner.appendChild(el('span', 'banner-sub', burnAnswerText(s.banner.word)));
+    const betting = s.phase === 'decision' && s.pot > 0
+      && (s.banner.kind === 'solved' || s.banner.kind === 'unburned' || s.banner.kind === 'novowels');
+    if (betting) {
+      banner.appendChild(el('span', 'banner-sub bet-line',
+        decisionSubText(displayBank(s), chainMult(s.chainLen + 1), s.chainLen >= MULT_CAP)));
+    }
   }
 }
 
@@ -156,10 +169,12 @@ function renderKeys(s) {
   }
 }
 
+// The bar shows exactly the letters this hearth's pyre holds, so every cell
+// on screen is a letter the fire can actually take.
 function renderPyre(s) {
   const bar = byId('pyre-bar');
   clear(bar);
-  for (const letter of LETTERS) {
+  for (const letter of pyreLetters(s.hearth)) {
     const count = left(s.pyre, letter);
     const cell = el('span', 'pyre-cell');
     if (count === 0) cell.classList.add('pyre-out');
@@ -177,6 +192,7 @@ function renderBottom(s) {
   // sealing will pay once it resolves: show it, but mark the button idle.
   const idle = s.phase === 'play' || s.phase === 'sealed' || s.phase === 'done' || (s.phase === 'decision' && s.pot === 0);
   seal.classList.toggle('seal-idle', idle);
+  seal.classList.toggle('seal-armed', s.phase === 'decision' && s.pot > 0 && !s.helpOpen);
 
   const history = byId('history');
   clear(history);
@@ -190,12 +206,34 @@ function renderBottom(s) {
   }
 }
 
+let timerKey = '';
+
+// A thin bar that drains over exactly the pacing the live timer is running.
+// Pure CSS: no timer here, no clock read. It restarts only when a new window
+// opens, and it is hidden while the rules panel pauses the game.
+function renderTimer(s) {
+  const bar = byId('decision-timer');
+  const show = (s.phase === 'decision' || s.phase === 'sealed') && !s.helpOpen;
+  bar.hidden = !show;
+  if (!show) { timerKey = ''; return; }
+  const burn = s.banner !== null && s.banner.kind === 'burn';
+  const ms = s.phase === 'sealed' ? SEAL_MS : burn ? BURN_MS : ADVANCE_MS;
+  const key = `${s.phase}:${s.wordsDealt}:${ms}`;
+  if (key === timerKey) return;
+  timerKey = key;
+  bar.style.setProperty('--timer-ms', `${ms}ms`);
+  bar.classList.remove('run');
+  void bar.offsetWidth;
+  bar.classList.add('run');
+}
+
 function renderDone(s) {
   const done = byId('done-screen');
   clear(done);
   const f = s.final;
   done.appendChild(el('div', 'done-title', f.endedEarly ? DONE_EARLY : DONE_TITLE));
   done.appendChild(el('div', 'done-score', String(f.score)));
+  if (f.isNewBest === true) done.appendChild(el('div', 'done-newbest', NEW_BEST));
   done.appendChild(el('div', 'done-rating', f.rating));
 
   const stats = el('div', 'done-stats');

@@ -46,8 +46,8 @@ export const PYRES = [
   { A: 3, E: 4, I: 2, O: 3, U: 2, Y: 1, B: 1, C: 1, D: 2, F: 1, G: 1, H: 1, L: 3, M: 1, N: 3, P: 1, R: 4, S: 4, T: 4 },
   // FLARE — 12 vowels + 22 consonants = 34
   { A: 3, E: 3, I: 2, O: 2, U: 1, Y: 1, B: 1, C: 1, D: 1, F: 1, G: 1, H: 1, L: 2, M: 1, N: 2, P: 1, R: 3, S: 3, T: 3, W: 1 },
-  // WILDFIRE — 10 vowels + 16 consonants = 26
-  { A: 2, E: 3, I: 2, O: 1, U: 1, Y: 1, C: 1, D: 1, F: 1, G: 1, L: 1, M: 1, N: 2, P: 1, R: 2, S: 2, T: 2, W: 1 },
+  // WILDFIRE — 16 vowels + 18 consonants = 34
+  { A: 3, E: 4, I: 3, O: 2, U: 2, Y: 2, H: 2, C: 1, D: 1, F: 1, G: 1, L: 1, M: 1, N: 2, P: 1, R: 2, S: 2, T: 2, W: 1 },
 ];
 
 // Pacing of the live game (never used by scoring or by any state branch).
@@ -60,3 +60,9 @@ export const REPLAY_STRIDE = 7919;
 
 export const BEST_KEY = 'hollow.best';
 export const PLAYS_KEY = 'hollow.plays';
+
+// The letters a hearth's pyre actually holds, in fixed code-unit order. The
+// HUD bar uses this so it never paints a letter no hearth could ever burn.
+export function pyreLetters(h) {
+  return Object.keys(PYRES[h]).sort();
+}

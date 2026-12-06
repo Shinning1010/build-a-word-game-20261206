@@ -50,6 +50,10 @@ function schedule() {
 
 function afterAction() {
   if (state.phase === 'done') {
+    // The badge must be decided against the best this run started with, so
+    // the flag is computed before best is raised; the guard keeps a second
+    // call from overwriting it now that best already equals this score.
+    if (state.final.isNewBest === undefined) state.final.isNewBest = state.final.score > best;
     best = Math.max(best, state.final.score);
     storageSet(BEST_KEY, String(best));
     state.best = best;
@@ -104,9 +108,11 @@ function dispatch(action) {
 
 if (shotName !== null) {
   // Screenshot mode: one fixed seed, four scenes of the same scripted run.
+  // shot-mode is a still-frame switch for CSS only: no draining bar, no pop.
   const seed = seedParam !== null ? Number(seedParam) >>> 0 : SEED;
   if (shotName === 'done') storageSet(BEST_KEY, '1204'); // a previous best exists
   best = Number(storageGet(BEST_KEY) ?? 0) || 0;
+  document.body.classList.add('shot-mode');
   state = stageShot(shotName, seed);
   state.best = best;
   render(state);
@@ -120,6 +126,8 @@ if (shotName !== null) {
     : (SEED + playCount * REPLAY_STRIDE) >>> 0;
   state = newRun(seed);
   state.best = best;
+  // First run in this browser: open the rules so nobody has to guess the chain.
+  if (playCount === 0) state.helpOpen = true;
   attachInput(dispatch);
   render(state);
   schedule();
