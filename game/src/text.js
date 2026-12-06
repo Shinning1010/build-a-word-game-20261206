@@ -8,10 +8,10 @@ export const SUBTITLE = 'a word game of burning letters';
 export const RULES = [
   'Every word here has lost its vowels. The consonants stay; the gaps are what you fill.',
   'Click a glowing vowel, or press A E I O U. A right vowel locks in green and burns that letter out of the pyre for good.',
-  "A wrong vowel costs one of the word's three tries. Three wrong and the word burns: the pot, the chain, and an ember go with it.",
+  "A wrong vowel costs one of the word's three tries. Three wrong and the word burns: the pot, the chain, and a spark go with it.",
   'Each word must start with the chain letter — the last letter of the word before. The chain multiplies your pot: x1, x2, x3, x4.',
   'Enter or SEAL & BANK keeps the pot. Wait one word longer and it doubles; lose the word and you lose all of it.',
-  'Three hearths, four words each, three embers. Some words have no A E I O U at all — they pay +20 on sight.',
+  'Three hearths, four words each, three sparks. Some words have no A E I O U at all — they pay +20 on sight.',
 ];
 
 export const CONTROLS_LINE =
@@ -25,6 +25,7 @@ export const HELP_BUTTON = '?';
 export const PLAY_AGAIN = 'PLAY AGAIN (R)';
 
 export const DONE_TITLE = 'HOLLOW — RUN COMPLETE';
+export const DONE_EARLY = 'HOLLOW — RUN ENDED EARLY';
 export const DONE_SCORE = 'SCORE';
 export const DONE_BEST = 'BEST';
 export const DONE_CHAIN = 'LONGEST CHAIN';

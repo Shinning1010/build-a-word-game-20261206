@@ -6,7 +6,7 @@ import { left } from './pyre.js';
 import { displayPot, displayMult, displayBank, chainDisplay } from './rules.js';
 import {
   TITLE, SUBTITLE, RULES, CONTROLS_LINE, HELP_TITLE, EXAMPLE_LABEL,
-  PLAY_AGAIN, DONE_TITLE, DONE_BEST, DONE_CHAIN, DONE_WORDS, DONE_SPARKS,
+  PLAY_AGAIN, DONE_TITLE, DONE_EARLY, DONE_BEST, DONE_CHAIN, DONE_WORDS, DONE_SPARKS,
   hearthLabel, potLabel, chainLabel, sealLabel, bannerText, burnAnswerText,
 } from './text.js';
 
@@ -173,7 +173,9 @@ function renderPyre(s) {
 function renderBottom(s) {
   const seal = byId('seal-button');
   seal.textContent = sealLabel(displayBank(s));
-  const idle = s.phase === 'sealed' || s.phase === 'done' || (s.phase === 'decision' && s.pot === 0);
+  // While a word is still being filled the number is a projection of what
+  // sealing will pay once it resolves: show it, but mark the button idle.
+  const idle = s.phase === 'play' || s.phase === 'sealed' || s.phase === 'done' || (s.phase === 'decision' && s.pot === 0);
   seal.classList.toggle('seal-idle', idle);
 
   const history = byId('history');
@@ -192,7 +194,7 @@ function renderDone(s) {
   const done = byId('done-screen');
   clear(done);
   const f = s.final;
-  done.appendChild(el('div', 'done-title', DONE_TITLE));
+  done.appendChild(el('div', 'done-title', f.endedEarly ? DONE_EARLY : DONE_TITLE));
   done.appendChild(el('div', 'done-score', String(f.score)));
   done.appendChild(el('div', 'done-rating', f.rating));
 

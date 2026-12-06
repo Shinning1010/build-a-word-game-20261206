@@ -5,11 +5,12 @@
 //
 // Phases: 'play' (filling a word) -> 'decision' (word resolved; seal or let
 // the next word deal itself) -> 'sealed' (pot banked, banner up) -> next word,
-// next hearth, or 'done'.
+// next hearth, or 'done'. A hearth-close or PYRE OUT bank holds its banner in
+// 'sealed' for one pacing beat (pending = 'hearth') before the next hearth.
 
 import { PYRES, SPARKS, TRIES, WORDS_PER_HEARTH } from './config.js';
 import { createRandom } from './random.js';
-import { makePyre, burnVowel } from './pyre.js';
+import { makePyre, burnVowel, burnConsonants } from './pyre.js';
 import { vowelSlots } from './lexicon.js';
 import { dealWord } from './deal.js';
 import { wordScore, chainMult, ratingFor } from './rules.js';
@@ -34,6 +35,7 @@ export function newRun(seed, rng) {
     word: null,
     phase: 'play',
     banner: null,
+    pending: null,
     history: [],
     helpOpen: false,
     final: null,
@@ -51,19 +53,22 @@ function dealOrPyreOut(s) {
   const entry = dealWord(s, s.rng);
   if (entry === null) {
     // PYRE OUT: nothing affordable remains. Bank the chain at its current
-    // multiplier, then move to the next hearth (or end the run).
+    // multiplier and let the banner show for one pacing beat before the
+    // next hearth (or the settlement screen).
     if (s.pot > 0) bankPot(s, 'pyreout');
     else s.banner = { kind: 'pyreout', amount: 0, mult: 1 };
     if (s.hearth === 2) {
       finishRun(s);
       return;
     }
-    nextHearth(s);
-    dealOrPyreOut(s);
+    s.phase = 'sealed';
+    s.pending = 'hearth';
     return;
   }
   s.used.push(entry.w);
   s.wordsDealt++;
+  // Deal burns the word's consonants; the chain letter's instance is free.
+  s.pyre = burnConsonants(s.pyre, entry.w, s.chainLetter !== null);
   const slots = vowelSlots(entry.w);
   s.word = {
     w: entry.w,
@@ -182,10 +187,27 @@ export function continueRun(s) {
     finishRun(s);
     return;
   }
+  if (s.pending === 'hearth') {
+    // The PYRE OUT banner has had its beat: start the next hearth.
+    s.pending = null;
+    nextHearth(s);
+    dealOrPyreOut(s);
+    return;
+  }
   if (s.hearthResolved >= WORDS_PER_HEARTH) {
     // A hearth's four words are spent: whatever is still in the pot is
-    // banked automatically at its multiplier before the next hearth.
-    if (s.pot > 0) bankPot(s, 'hearth');
+    // banked automatically at its multiplier. The HEARTH BANKED banner
+    // gets one pacing beat of its own before the next hearth deals.
+    if (s.pot > 0) {
+      bankPot(s, 'hearth');
+      if (s.hearth === 2) {
+        finishRun(s);
+        return;
+      }
+      s.phase = 'sealed';
+      s.pending = 'hearth';
+      return;
+    }
     if (s.hearth === 2) {
       finishRun(s);
       return;
@@ -198,6 +220,7 @@ export function continueRun(s) {
 function finishRun(s) {
   s.phase = 'done';
   s.word = null;
+  s.pending = null;
   s.final = {
     score: s.score,
     rating: ratingFor(s.score),
@@ -205,6 +228,7 @@ function finishRun(s) {
     wordsDone: s.wordsDone,
     wordsDealt: s.wordsDealt,
     sparks: s.sparks,
+    endedEarly: s.sparks <= 0, // sparks gone: the fire took the run early
     hearthScores: [...s.hearthScores],
   };
 }

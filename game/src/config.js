@@ -51,7 +51,7 @@ export const PYRES = [
 ];
 
 // Pacing of the live game (never used by scoring or by any state branch).
-export const ADVANCE_MS = 1700; // decision window before the next word deals itself
+export const ADVANCE_MS = 3500; // decision window: time to read the banner and choose, not a reflex test
 export const SEAL_MS = 1500; // how long the SEALED banner stays before moving on
 export const BURN_MS = 2100; // how long a burned word's answer stays on screen
 

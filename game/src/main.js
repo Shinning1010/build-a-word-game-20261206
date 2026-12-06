@@ -30,6 +30,8 @@ function schedule() {
     clearTimeout(timer);
     timer = null;
   }
+  // The rules panel is a pause: nothing deals itself while it is open.
+  if (state.helpOpen) return;
   if (state.phase === 'decision') {
     const ms = state.banner !== null && state.banner.kind === 'burn' ? BURN_MS : ADVANCE_MS;
     timer = setTimeout(() => {
@@ -67,14 +69,19 @@ function restart() {
 
 function dispatch(action) {
   switch (action.type) {
-    case 'FILL':
-      if (!state.helpOpen) {
-        placeVowel(state, action.v);
-        afterAction();
-      }
+    case 'FILL': {
+      if (state.helpOpen) break;
+      const filling = state.phase === 'play';
+      const moved = placeVowel(state, action.v);
+      // Only a fill that changed something redraws and repaces: a vowel
+      // pressed between words must not restart the decision window.
+      if (moved || filling) afterAction();
       break;
+    }
     case 'SEAL':
-      if (!state.helpOpen) {
+      // Sealing is a between-words decision; Enter in any other phase is
+      // a no-op and must not restart the pacing timer either.
+      if (!state.helpOpen && state.phase === 'decision') {
         seal(state);
         afterAction();
       }
@@ -82,10 +89,12 @@ function dispatch(action) {
     case 'HELP':
       toggleHelp(state);
       render(state);
+      schedule();
       break;
     case 'CLOSE_HELP':
       closeHelp(state);
       render(state);
+      schedule();
       break;
     case 'RESTART':
       if (state.phase === 'done') restart();
