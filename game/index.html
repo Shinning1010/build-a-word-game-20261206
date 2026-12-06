@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>HOLLOW — a word game of burning letters</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <!-- top HUD -->
+  <header id="hud-top">
+    <div id="brand">
+      <div id="wordmark">HOLLOW</div>
+      <div id="subtitle">a word game of burning letters</div>
+    </div>
+    <div id="hearth-label">HEARTH 1/3 · KINDLING</div>
+    <div id="hud-right">
+      <div id="score-label">SCORE 0</div>
+      <div id="sparks" aria-label="sparks">♥♥♥</div>
+      <button id="help-button" type="button" aria-label="help">?</button>
+    </div>
+  </header>
+
+  <!-- chain status -->
+  <div id="hud-chain">
+    <div id="pot-label">POT 0 ×1 = 0</div>
+    <div id="mult-pips" aria-hidden="true"></div>
+    <div id="chain-label">CHAIN → free</div>
+  </div>
+
+  <!-- the word -->
+  <main id="play-area">
+    <div id="hint"></div>
+    <div id="skeleton" aria-live="polite"></div>
+    <div id="tries"></div>
+    <div id="banner" hidden></div>
+  </main>
+
+  <!-- vowel keys -->
+  <div id="vowel-keys"></div>
+
+  <!-- the pyre -->
+  <div id="pyre-row">
+    <div id="pyre-title">PYRE</div>
+    <div id="pyre-bar"></div>
+  </div>
+
+  <!-- bottom: seal + history -->
+  <footer id="hud-bottom">
+    <button id="seal-button" type="button">SEAL &amp; BANK 0</button>
+    <div id="history"></div>
+  </footer>
+
+  <!-- settlement screen -->
+  <div id="done-screen" hidden></div>
+
+  <!-- rules panel -->
+  <div id="help-panel" hidden></div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

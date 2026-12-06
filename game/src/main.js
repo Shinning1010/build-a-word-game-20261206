@@ -1,0 +1,117 @@
+// HOLLOW — entry point. Reads ?seed / ?shot, assembles state <-> render <->
+// input, and paces the live game with plain timers (never used for scoring).
+// Shot mode stages a scene through the real rules and sets window.__shotReady.
+
+import { SEED, REPLAY_STRIDE, BEST_KEY, PLAYS_KEY, ADVANCE_MS, SEAL_MS, BURN_MS } from './config.js';
+import { newRun, placeVowel, seal, continueRun, toggleHelp, closeHelp } from './state.js';
+import { render } from './render.js';
+import { attachInput } from './input.js';
+import { stageShot } from './shots.js';
+
+function storageGet(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+function storageSet(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* private mode: play on */ }
+}
+
+const params = new URLSearchParams(location.search);
+const shotName = params.get('shot');
+const seedParam = params.get('seed');
+
+let state = null;
+let timer = null;
+let best = 0;
+let playCount = 0;
+
+function schedule() {
+  if (timer !== null) {
+    clearTimeout(timer);
+    timer = null;
+  }
+  if (state.phase === 'decision') {
+    const ms = state.banner !== null && state.banner.kind === 'burn' ? BURN_MS : ADVANCE_MS;
+    timer = setTimeout(() => {
+      timer = null;
+      continueRun(state);
+      afterAction();
+    }, ms);
+  } else if (state.phase === 'sealed') {
+    timer = setTimeout(() => {
+      timer = null;
+      continueRun(state);
+      afterAction();
+    }, SEAL_MS);
+  }
+}
+
+function afterAction() {
+  if (state.phase === 'done') {
+    best = Math.max(best, state.final.score);
+    storageSet(BEST_KEY, String(best));
+    state.best = best;
+  }
+  render(state);
+  schedule();
+}
+
+function restart() {
+  playCount++;
+  storageSet(PLAYS_KEY, String(playCount));
+  const seed = (SEED + playCount * REPLAY_STRIDE) >>> 0;
+  state = newRun(seed);
+  state.best = best;
+  afterAction();
+}
+
+function dispatch(action) {
+  switch (action.type) {
+    case 'FILL':
+      if (!state.helpOpen) {
+        placeVowel(state, action.v);
+        afterAction();
+      }
+      break;
+    case 'SEAL':
+      if (!state.helpOpen) {
+        seal(state);
+        afterAction();
+      }
+      break;
+    case 'HELP':
+      toggleHelp(state);
+      render(state);
+      break;
+    case 'CLOSE_HELP':
+      closeHelp(state);
+      render(state);
+      break;
+    case 'RESTART':
+      if (state.phase === 'done') restart();
+      break;
+  }
+}
+
+if (shotName !== null) {
+  // Screenshot mode: one fixed seed, four scenes of the same scripted run.
+  const seed = seedParam !== null ? Number(seedParam) >>> 0 : SEED;
+  if (shotName === 'done') storageSet(BEST_KEY, '1204'); // a previous best exists
+  best = Number(storageGet(BEST_KEY) ?? 0) || 0;
+  state = stageShot(shotName, seed);
+  state.best = best;
+  render(state);
+  window.__shotReady = true;
+} else {
+  // Live mode: replays climb through seeds deterministically.
+  playCount = Number(storageGet(PLAYS_KEY) ?? 0) || 0;
+  best = Number(storageGet(BEST_KEY) ?? 0) || 0;
+  const seed = seedParam !== null
+    ? Number(seedParam) >>> 0
+    : (SEED + playCount * REPLAY_STRIDE) >>> 0;
+  state = newRun(seed);
+  state.best = best;
+  attachInput(dispatch);
+  render(state);
+  schedule();
+}
